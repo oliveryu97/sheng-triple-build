@@ -66,20 +66,12 @@ jobs:
         working-directory: device
         run: |
           set -e
-          for pr in 380 316 321; do
+          for pr in 380 316; do
             echo "=== applying PR #$pr (package/* only, 3-way) ==="
             curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/$pr.patch" -o "/tmp/pr-$pr.patch"
             git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch"
           done
-          if curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/332.patch" -o /tmp/pr-332.patch; then
-            echo "=== checking PR #332 (may conflict) ==="
-            if git apply --check --3way --include='package/*' /tmp/pr-332.patch; then
-              git apply --3way --verbose --include='package/*' /tmp/pr-332.patch
-              echo "PR #332 applied"
-            else
-              echo "PR #332 did not apply cleanly; continuing without it"
-            fi
-          fi
+          echo "PR #321 (HiDPI) and #332 (deferred dispext0) conflict with #380/#316; building base + #380 + #316 first."
           grep -q 'extSurfaceStride' package/ShengExternalDisplay.cpp
           grep -q 'sheng_dp_has_ext_caps' package/ShengDp.cpp
           python3 - <<'PY'
