@@ -60,20 +60,21 @@ jobs:
           ref: d08f67e108e3a123ad42b42c308fbc417da20951
           path: device
           submodules: recursive
+          fetch-depth: 0
 
       - name: Apply display PR patches and set 450 GiB macOS Data
         working-directory: device
         run: |
           set -e
           for pr in 380 316 321; do
-            echo "=== applying PR #$pr (package/* only) ==="
+            echo "=== applying PR #$pr (package/* only, 3-way) ==="
             curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/$pr.patch" -o "/tmp/pr-$pr.patch"
-            git apply --verbose --include='package/*' "/tmp/pr-$pr.patch"
+            git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch"
           done
           if curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/332.patch" -o /tmp/pr-332.patch; then
             echo "=== checking PR #332 (may conflict) ==="
-            if git apply --check --include='package/*' /tmp/pr-332.patch; then
-              git apply --verbose --include='package/*' /tmp/pr-332.patch
+            if git apply --check --3way --include='package/*' /tmp/pr-332.patch; then
+              git apply --3way --verbose --include='package/*' /tmp/pr-332.patch
               echo "PR #332 applied"
             else
               echo "PR #332 did not apply cleanly; continuing without it"
