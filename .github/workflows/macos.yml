@@ -51,7 +51,7 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: 1
       GITHUB_TOKEN: ${{ github.token }}
       UNIXNU_UNIQUE_CHIP_ID: "7a4c21d9"
-      UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+      UNIXNU_LAB_PASSWORD: "password"
     steps:
       - name: Check out device sources (UniXNU-sheng v1.1.2)
         uses: actions/checkout@v4
