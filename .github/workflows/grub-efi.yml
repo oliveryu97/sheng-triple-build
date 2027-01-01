@@ -11,13 +11,21 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y grub-common grub-efi-arm64-bin
+          sudo apt-get install -y grub-common curl xz-utils
+          # grub-efi-arm64-bin is only published in Ubuntu ports (arm64). Extract modules on amd64.
+          curl -fsSL http://ports.ubuntu.com/ubuntu-ports/dists/noble/main/binary-arm64/Packages.gz -o /tmp/Packages.gz
+          PKG_REL=$(zcat /tmp/Packages.gz | awk 'BEGIN{RS="\n\n"} /^Package: grub-efi-arm64-bin$/ { if (match($0, /Filename: [^\n]+/)) { print substr($0, RSTART+10, RLENGTH-10); exit } }')
+          echo "arm64 grub package: $PKG_REL"
+          curl -fsSL "http://ports.ubuntu.com/ubuntu-ports/$PKG_REL" -o /tmp/grub-arm64.deb
+          dpkg-deb -x /tmp/grub-arm64.deb /tmp/grub-arm64
+          MODDIR=/tmp/grub-arm64/usr/lib/grub/arm64-efi
+          ls -l "$MODDIR" | head
           mkdir -p root/boot/grub
           cat > root/boot/grub/grub.cfg <<'EOF'
           search --no-floppy --set=root --file /EFI/fedora/grub.cfg
           configfile /EFI/fedora/grub.cfg
           EOF
-          grub-mkstandalone -O arm64-efi -o grubaa64.efi \
+          grub-mkstandalone -O arm64-efi -d "$MODDIR" -o grubaa64.efi \
             --modules="part_gpt part_msdos fat ext2 normal linux search search_fs_file search_fs_uuid configfile test echo boot" \
             --locales= --themes= --fonts= \
             "boot/grub/grub.cfg=root/boot/grub/grub.cfg"
