@@ -1,0 +1,37 @@
+name: check-patches
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out UniXNU-sheng v1.1.2
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU-sheng
+          ref: d08f67e108e3a123ad42b42c308fbc417da20951
+          path: device
+          fetch-depth: 0
+      - name: Test patch application (380 316 406 294 323 409)
+        working-directory: device
+        run: |
+          set -uo pipefail
+          for pr in 380 316 406 294 323 409; do
+            echo "=== PR #$pr ==="
+            curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/$pr.patch" -o "/tmp/pr-$pr.patch"
+            case "$pr" in
+              323) git apply --3way --verbose --include='package/Sheng*' "/tmp/pr-$pr.patch" ;;
+              *)   git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch" ;;
+            esac
+            echo "rc=$?"
+            echo "--- conflicts after $pr ---"
+            git grep -n '^<<<<<<<\|^=======$\|^>>>>>>>' -- package || true
+          done
+          echo "--- status ---"
+          git status --short
+          echo "--- diff stat ---"
+          git diff --stat HEAD
+          echo "--- board.toml args check ---"
+          grep -n '"als=2"\|"dpu-ubwc=2"\|"data_gib" = 210' board.toml
