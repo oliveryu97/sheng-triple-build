@@ -67,19 +67,25 @@ jobs:
         run: |
           set -e
           for pr in 380 316 406 294 409; do
-            echo "=== applying PR #$pr (package/* only, 3-way) ==="
+            echo "=== applying PR #$pr (package/*, 3-way) ==="
             curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/$pr" -o "/tmp/pr-$pr.patch"
-            git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch"
+            if [ "$pr" = "406" ]; then
+              git apply --3way --verbose --include='package/*' --include='scripts/sheng_dpu9_frontend.py' --include='scripts/build-gop-legacy-display-27.py' "/tmp/pr-$pr.patch"
+            else
+              git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch"
+            fi
           done
-          echo "=== applying PR #323 battery/charge files only (OS3.0 firmware property table) ==="
+          echo "=== applying PR #323 battery/charge files and display build source list ==="
           curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/323" -o /tmp/pr-323.patch
-          git apply --3way --verbose --include='package/Sheng*' /tmp/pr-323.patch
+          git apply --3way --verbose --include='package/Sheng*' --include='scripts/build-gop-legacy-display-27.py' /tmp/pr-323.patch
           echo "PR #321 (HiDPI) and #332 (deferred dispext0) conflict with #380/#316; to be ported later."
           grep -q 'extSurfaceStride' package/ShengExternalDisplay.cpp
           grep -q 'sheng_dp_has_ext_caps' package/ShengDp.cpp
           grep -q 'AppleSmartBatteryPack' package/ShengBattery.cpp
           grep -q 'SHENG_BATTMGR_INPUT_SUSPEND 0x29u' package/ShengBattmgr.h
           grep -q 'ChargeGaugeSelect' package/ShengChargeAuth.h
+          grep -q 'ShengDpu9Swap' scripts/sheng_dpu9_frontend.py
+          grep -q 'display/ShengDpu9Sched.h' scripts/build-gop-legacy-display-27.py
           python3 - <<'PY'
           from pathlib import Path
           p = Path('board.toml')
