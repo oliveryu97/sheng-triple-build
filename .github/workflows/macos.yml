@@ -62,30 +62,40 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Apply display PR patches and set 450 GiB macOS Data
+      - name: Apply PR patches (#380 #316 #406 #294 #323 #409) and board tweaks
         working-directory: device
         run: |
           set -e
-          for pr in 380 316; do
+          for pr in 380 316 406 294 409; do
             echo "=== applying PR #$pr (package/* only, 3-way) ==="
-            curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/$pr.patch" -o "/tmp/pr-$pr.patch"
+            curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/$pr" -o "/tmp/pr-$pr.patch"
             git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch"
           done
-          echo "PR #321 (HiDPI) and #332 (deferred dispext0) conflict with #380/#316; building base + #380 + #316 first."
+          echo "=== applying PR #323 battery/charge files only (OS3.0 firmware property table) ==="
+          curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/323" -o /tmp/pr-323.patch
+          git apply --3way --verbose --include='package/Sheng*' /tmp/pr-323.patch
+          echo "PR #321 (HiDPI) and #332 (deferred dispext0) conflict with #380/#316; to be ported later."
           grep -q 'extSurfaceStride' package/ShengExternalDisplay.cpp
           grep -q 'sheng_dp_has_ext_caps' package/ShengDp.cpp
+          grep -q 'AppleSmartBatteryPack' package/ShengBattery.cpp
+          grep -q 'SHENG_BATTMGR_INPUT_SUSPEND 0x29u' package/ShengBattmgr.h
+          grep -q 'ChargeGaugeSelect' package/ShengChargeAuth.h
           python3 - <<'PY'
           from pathlib import Path
           p = Path('board.toml')
           t = p.read_text(encoding='utf-8')
-          old = '"data_gib" = 210'
-          assert t.count(old) == 1, t.count(old)
-          t = t.replace(old, '"data_gib" = 450')
+          edits = [('"data_gib" = 210', '"data_gib" = 450'),
+                   ('"als=2"', '"als=0"'),
+                   ('"dpu-ubwc=2"', '"dpu-ubwc=0"')]
+          for old, new in edits:
+              assert t.count(old) == 1, (old, t.count(old))
+              t = t.replace(old, new)
           p.write_text(t, encoding='utf-8')
           import tomllib
           cfg = tomllib.loads(p.read_text(encoding='utf-8'))
           assert cfg['os_overrides']['macos-27.3-26C5035r']['payload']['runtime']['data_gib'] == 450
-          print('data_gib set to 450')
+          assert '"als=0"' in t and '"dpu-ubwc=0"' in t
+          print('board.toml: data_gib=450, als=0, dpu-ubwc=0')
           PY
           git diff --stat
 
