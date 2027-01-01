@@ -20,7 +20,7 @@ jobs:
           set -uo pipefail
           for pr in 380 316 406 294 323 409; do
             echo "=== PR #$pr ==="
-            curl -fsSL "https://github.com/UniXNU/UniXNU-sheng/pull/$pr.patch" -o "/tmp/pr-$pr.patch"
+            curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/$pr" -o "/tmp/pr-$pr.patch"
             case "$pr" in
               323) git apply --3way --verbose --include='package/Sheng*' "/tmp/pr-$pr.patch" ;;
               *)   git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch" ;;
