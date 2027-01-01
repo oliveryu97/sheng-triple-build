@@ -22,12 +22,13 @@ jobs:
             echo "=== PR #$pr ==="
             curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github.patch" "https://api.github.com/repos/UniXNU/UniXNU-sheng/pulls/$pr" -o "/tmp/pr-$pr.patch"
             case "$pr" in
-              323) git apply --3way --verbose --include='package/Sheng*' "/tmp/pr-$pr.patch" ;;
+              406) git apply --3way --verbose --include='package/*' --include='scripts/sheng_dpu9_frontend.py' --include='scripts/build-gop-legacy-display-27.py' "/tmp/pr-$pr.patch" ;;
+              323) git apply --3way --verbose --include='package/Sheng*' --include='scripts/build-gop-legacy-display-27.py' "/tmp/pr-$pr.patch" ;;
               *)   git apply --3way --verbose --include='package/*' "/tmp/pr-$pr.patch" ;;
             esac
             echo "rc=$?"
             echo "--- conflicts after $pr ---"
-            git grep -n '^<<<<<<<\|^=======$\|^>>>>>>>' -- package || true
+            git grep -n '^<<<<<<<\|^=======$\|^>>>>>>>' -- package scripts build-gop-legacy-display-27.py || true
           done
           echo "--- status ---"
           git status --short
