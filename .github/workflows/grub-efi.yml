@@ -20,7 +20,7 @@ jobs:
           curl -fsSL "http://ports.ubuntu.com/ubuntu-ports/$PKG_REL" -o /tmp/grub-arm64.deb
           dpkg-deb -x /tmp/grub-arm64.deb /tmp/grub-arm64
           MODDIR=/tmp/grub-arm64/usr/lib/grub/arm64-efi
-          ls -l "$MODDIR" | head
+          ls "$MODDIR" | sed -n '1,5p'
           mkdir -p root/boot/grub
           cat > root/boot/grub/grub.cfg <<'EOF'
           search --no-floppy --set=root --file /EFI/fedora/grub.cfg
