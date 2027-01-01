@@ -1,0 +1,26 @@
+name: fetch-sharky
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download SharkyWoA-sheng v2.1.4.2 installer
+        run: |
+          set -e
+          mkdir -p out
+          curl -fL --retry 5 --retry-delay 3 -o out/SharkyWoA-sheng-installer-v2.1.4.2.zip "https://github.com/SharkyWoA/SharkyWoA-sheng/releases/download/v2.1.4.2/SharkyWoA-sheng-installer-v2.1.4.2.zip"
+          curl -fsSL -o out/SharkyWoA-sheng-installer-v2.1.4.2.zip.sha256 "https://github.com/SharkyWoA/SharkyWoA-sheng/releases/download/v2.1.4.2/SharkyWoA-sheng-installer-v2.1.4.2.zip.sha256"
+          echo "--- official sha file ---"; cat out/SharkyWoA-sheng-installer-v2.1.4.2.zip.sha256
+          echo "--- computed sha ---"; sha256sum out/SharkyWoA-sheng-installer-v2.1.4.2.zip
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharky-installer
+          path: out/
+          retention-days: 7
