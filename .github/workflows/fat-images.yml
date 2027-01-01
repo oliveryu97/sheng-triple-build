@@ -1,0 +1,30 @@
+name: make-fat-images
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create 4Kn FAT32 images
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y dosfstools
+          truncate -s 1G winesp-blank.img
+          mkfs.vfat -F 32 -S 4096 -n WINESP winesp-blank.img
+          truncate -s 9G winstage-blank.img
+          mkfs.vfat -F 32 -S 4096 -n WINSTAGE winstage-blank.img
+          ls -lsh winesp-blank.img winstage-blank.img
+          file winesp-blank.img winstage-blank.img
+          sha256sum winesp-blank.img winstage-blank.img | tee SHA256SUMS
+      - name: Upload blank FAT images
+        uses: actions/upload-artifact@v4
+        with:
+          name: fat4kn-blank
+          path: |
+            winesp-blank.img
+            winstage-blank.img
+            SHA256SUMS
+          retention-days: 3
