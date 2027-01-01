@@ -1,4 +1,4 @@
-name: build-grub-efi
+﻿name: build-grub-efi
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
           configfile /EFI/fedora/grub.cfg
           EOF
           grub-mkstandalone -O arm64-efi -d "$MODDIR" -o grubaa64.efi \
-            --modules="part_gpt part_msdos fat ext2 normal linux search search_fs_file search_fs_uuid configfile test echo boot" \
+            --modules="part_gpt part_msdos fat ext2 normal linux fdt boot gzio search search_fs_file search_fs_uuid configfile test echo" \
             --locales= --themes= --fonts= \
             "boot/grub/grub.cfg=root/boot/grub/grub.cfg"
           ls -l grubaa64.efi
@@ -41,3 +41,4 @@ jobs:
             grubaa64.efi
             SHA256SUMS
           retention-days: 3
+
