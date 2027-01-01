@@ -1,0 +1,34 @@
+name: build-grub-efi
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Build standalone ARM64 GRUB EFI
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y grub-common grub-efi-arm64-bin
+          mkdir -p root/boot/grub
+          cat > root/boot/grub/grub.cfg <<'EOF'
+          search --no-floppy --set=root --file /EFI/fedora/grub.cfg
+          configfile /EFI/fedora/grub.cfg
+          EOF
+          grub-mkstandalone -O arm64-efi -o grubaa64.efi \
+            --modules="part_gpt part_msdos fat ext2 normal linux search search_fs_file search_fs_uuid configfile test echo boot" \
+            --locales= --themes= --fonts= \
+            "boot/grub/grub.cfg=root/boot/grub/grub.cfg"
+          ls -l grubaa64.efi
+          file grubaa64.efi || true
+          sha256sum grubaa64.efi | tee SHA256SUMS
+      - name: Upload GRUB EFI
+        uses: actions/upload-artifact@v4
+        with:
+          name: grubaa64-efi
+          path: |
+            grubaa64.efi
+            SHA256SUMS
+          retention-days: 3
