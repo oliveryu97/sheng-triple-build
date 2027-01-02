@@ -104,13 +104,13 @@ jobs:
           t = p.read_text(encoding='utf-8')
           old = '    int percent = full > 0 ? (int)((remaining * 100 + full / 2) / full) : HAS(BmCapacity) ? (V(BmCapacity) + 50) / 100 : 0;'
           new = """    int percent = 0;
-    if (HAS(BmCapacity) && V(BmCapacity) >= 0 && V(BmCapacity) <= 10000) {
-        const int cap = V(BmCapacity);
-        percent = (cap + 50) / 100;
-        if (percent == 0 && cap > 0) percent = 1;
-    } else if (full > 0) {
-        percent = (int)((remaining * 100 + full / 2) / full);
-    }"""
+              if (HAS(BmCapacity) && V(BmCapacity) >= 0 && V(BmCapacity) <= 10000) {
+                  const int cap = V(BmCapacity);
+                  percent = (cap + 50) / 100;
+                  if (percent == 0 && cap > 0) percent = 1;
+              } else if (full > 0) {
+                  percent = (int)((remaining * 100 + full / 2) / full);
+              }"""
           assert t.count(old) == 1, ('BmCapacity display fix anchor', t.count(old))
           p.write_text(t.replace(old, new), encoding='utf-8')
           print('battery display: BmCapacity primary (OS3.0 fuel gauges fallback only)')
